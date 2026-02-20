@@ -1,0 +1,245 @@
+-- ============================================================
+-- KOMA'S DUEL v24.0 - 100% VIDEO REPLICA (STABLE)
+-- ============================================================
+
+local ScreenGui = Instance.new("ScreenGui", game.CoreGui)
+local Main = Instance.new("Frame", ScreenGui)
+local UICorner = Instance.new("UICorner", Main)
+local Title = Instance.new("TextLabel", Main)
+local SubTitle = Instance.new("TextLabel", Main)
+
+-- --- DESIGN SZÍNEK (22s PURPLE) ---
+local Theme = {
+    BG = Color3.fromRGB(10, 10, 14),
+    Accent = Color3.fromRGB(145, 65, 255),
+    Secondary = Color3.fromRGB(25, 25, 30),
+    Text = Color3.fromRGB(255, 255, 255)
+}
+
+-- --- FŐ PANEL ---
+Main.Name = "KomasDuel_Final"
+Main.Size = UDim2.new(0, 560, 0, 450)
+Main.Position = UDim2.new(0.3, 0, 0.2, 0)
+Main.BackgroundColor3 = Theme.BG
+Main.BorderSizePixel = 0
+Main.Active = true
+Main.Draggable = true
+
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.Position = UDim2.new(0, 0, 0, 8)
+Title.Text = "KOMA'S DUEL"
+Title.TextColor3 = Theme.Text
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 22
+Title.BackgroundTransparency = 1
+
+SubTitle.Size = UDim2.new(1, 0, 0, 20)
+SubTitle.Position = UDim2.new(0, 0, 0, 28)
+SubTitle.Text = "discord.gg/22s"
+SubTitle.TextColor3 = Theme.Accent
+SubTitle.Font = Enum.Font.Gotham
+SubTitle.TextSize = 13
+SubTitle.BackgroundTransparency = 1
+
+-- --- 1:1 SNOWFALL EFFEKT ---
+task.spawn(function()
+    while true do
+        local p = Instance.new("Frame", Main)
+        p.Size = UDim2.new(0, 2, 0, 2)
+        p.Position = UDim2.new(math.random(), 0, -0.05, 0)
+        p.BackgroundColor3 = math.random(1,2) == 1 and Theme.Accent or Color3.fromRGB(60, 150, 255)
+        p.BorderSizePixel = 0
+        p.ZIndex = 0
+        task.spawn(function()
+            local s = math.random(2, 4)
+            for i = 1, 100 do
+                if not p.Parent then break end
+                p.Position = p.Position + UDim2.new(0, 0, s/500, 0)
+                p.BackgroundTransparency = i/100
+                task.wait(0.03)
+            end
+            p:Destroy()
+        end)
+        task.wait(0.15)
+    end
+end)
+
+-- --- OSZLOPOK ---
+local function CreateCol(pos)
+    local sf = Instance.new("ScrollingFrame", Main)
+    sf.Size = UDim2.new(0.45, 0, 0.75, 0)
+    sf.Position = pos
+    sf.BackgroundTransparency = 1
+    sf.ScrollBarThickness = 0
+    local l = Instance.new("UIListLayout", sf)
+    l.Padding = UDim.new(0, 12)
+    return sf
+end
+
+local Left = CreateCol(UDim2.new(0.03, 0, 0.2, 0))
+local Right = CreateCol(UDim2.new(0.52, 0, 0.2, 0))
+
+-- --- FUNKCIÓK ---
+local cfg = {
+    speed = 30, speedOn = false,
+    spin = 45, spinOn = false,
+    reach = 35, stealOn = false,
+    ragdoll = false, galaxy = false,
+    batAim = false, aimRad = 35, jump = false
+}
+
+-- --- 1:1 KAPCSOLÓ ÉS CSÚSZKA ---
+local function AddToggle(parent, name, key, callback)
+    local f = Instance.new("Frame", parent)
+    f.Size = UDim2.new(1, 0, 0, 42)
+    f.BackgroundColor3 = Theme.Secondary
+    Instance.new("UICorner", f).CornerRadius = UDim.new(0, 8)
+
+    local k = Instance.new("TextLabel", f)
+    k.Size = UDim2.new(0, 28, 0, 28)
+    k.Position = UDim2.new(0.04, 0, 0.16, 0)
+    k.BackgroundColor3 = Theme.Accent
+    k.Text = key or "?"
+    k.TextColor3 = Theme.Text
+    k.Font = Enum.Font.GothamBold
+    Instance.new("UICorner", k).CornerRadius = UDim.new(0, 6)
+
+    local t = Instance.new("TextLabel", f)
+    t.Size = UDim2.new(0.5, 0, 1, 0)
+    t.Position = UDim2.new(0.2, 0, 0, 0)
+    t.Text = name
+    t.TextColor3 = Theme.Text
+    t.Font = Enum.Font.Gotham
+    t.TextXAlignment = Enum.TextXAlignment.Left
+    t.BackgroundTransparency = 1
+
+    local switch = Instance.new("TextButton", f)
+    switch.Size = UDim2.new(0, 38, 0, 20)
+    switch.Position = UDim2.new(0.8, 0, 0.26, 0)
+    switch.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+    switch.Text = ""
+    Instance.new("UICorner", switch).CornerRadius = UDim.new(1, 0)
+
+    local dot = Instance.new("Frame", switch)
+    dot.Size = UDim2.new(0, 14, 0, 14)
+    dot.Position = UDim2.new(0.1, 0, 0.15, 0)
+    dot.BackgroundColor3 = Theme.Text
+    Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+    local active = false
+    switch.MouseButton1Click:Connect(function()
+        active = not active
+        callback(active)
+        dot:TweenPosition(active and UDim2.new(0.55, 0, 0.15, 0) or UDim2.new(0.1, 0, 0.15, 0), "Out", "Quad", 0.2)
+        switch.BackgroundColor3 = active and Theme.Accent or Color3.fromRGB(45, 45, 50)
+    end)
+end
+
+local function AddSlider(parent, name, min, max, def, callback)
+    local f = Instance.new("Frame", parent)
+    f.Size = UDim2.new(1, 0, 0, 48)
+    f.BackgroundTransparency = 1
+    
+    local l = Instance.new("TextLabel", f)
+    l.Size = UDim2.new(1, 0, 0, 20)
+    l.Text = name .. " [" .. def .. "]"
+    l.TextColor3 = Color3.fromRGB(200, 200, 200)
+    l.Font = Enum.Font.Gotham
+    l.BackgroundTransparency = 1
+    l.TextXAlignment = Enum.TextXAlignment.Left
+
+    local bar = Instance.new("TextButton", f)
+    bar.Size = UDim2.new(1, 0, 0, 6)
+    bar.Position = UDim2.new(0, 0, 0.65, 0)
+    bar.BackgroundColor3 = Theme.Secondary
+    bar.Text = ""
+    Instance.new("UICorner", bar)
+
+    local fill = Instance.new("Frame", bar)
+    fill.Size = UDim2.new(def/max, 0, 1, 0)
+    fill.BackgroundColor3 = Theme.Accent
+    Instance.new("UICorner", fill)
+
+    bar.MouseButton1Click:Connect(function()
+        local m = game.Players.LocalPlayer:GetMouse()
+        local p = math.clamp((m.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+        local v = math.floor(min + (max - min) * p)
+        fill.Size = UDim2.new(p, 0, 1, 0)
+        l.Text = name .. " [" .. v .. "]"
+        callback(v)
+    end)
+end
+
+-- --- FUNKCIÓK HOZZÁADÁSA ---
+AddToggle(Left, "Speed Boost", "V", function(v) cfg.speedOn = v end)
+AddSlider(Left, "Boost Speed", 1, 100, 30, function(v) cfg.speed = v end)
+AddToggle(Left, "Anti Ragdoll", "R", function(v) cfg.ragdoll = v end)
+AddToggle(Left, "Spin Bot", "N", function(v) cfg.spinOn = v end)
+AddSlider(Left, "Spin Intensity", 1, 200, 45, function(v) cfg.spin = v end)
+AddToggle(Left, "Auto Steal", "Z", function(v) cfg.stealOn = v end)
+
+AddToggle(Right, "Galaxy Mode", "M", function(v) cfg.galaxy = v end)
+AddSlider(Right, "Gravity %", 1, 100, 100, function(v) workspace.Gravity = (v/100) * 196.2 end)
+AddToggle(Right, "Bat Aimbot", "X", function(v) cfg.batAim = v end)
+AddSlider(Right, "Aim Radius", 1, 100, 35, function(v) cfg.aimRad = v end)
+AddToggle(Right, "Infinite Jump", "J", function(v) cfg.jump = v end)
+AddSlider(Right, "Field of View", 70, 120, 90, function(v) workspace.CurrentCamera.FieldOfView = v end)
+
+-- --- MŰKÖDÉSI MOTOR (UNDETECTED) ---
+game:GetService("RunService").Heartbeat:Connect(function()
+    local char = game.Players.LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChild("Humanoid")
+    
+    if root and hum then
+        -- SEBESSÉG (Velocity bypass, hogy ne resetelj)
+        if cfg.speedOn and hum.MoveDirection.Magnitude > 0 then
+            root.Velocity = Vector3.new(hum.MoveDirection.X * cfg.speed, root.Velocity.Y, hum.MoveDirection.Z * cfg.speed)
+        end
+        -- PÖRGÉS
+        if cfg.spinOn then root.CFrame *= CFrame.Angles(0, math.rad(cfg.spin), 0) end
+        -- ANTI-RAGDOLL (Soha nem esel el)
+        if cfg.ragdoll then
+            hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+            hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+            if hum.PlatformStand then hum.PlatformStand = false end
+        end
+        -- AIMBOT
+        if cfg.batAim then
+            local target = nil
+            local dist = cfg.aimRad
+            for _, p in pairs(game.Players:GetPlayers()) do
+                if p ~= game.Players.LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                    local d = (root.Position - p.Character.HumanoidRootPart.Position).Magnitude
+                    if d < dist then dist = d target = p.Character.HumanoidRootPart end
+                end
+            end
+            if target then root.CFrame = CFrame.new(root.Position, Vector3.new(target.Position.X, root.Position.Y, target.Position.Z)) end
+        end
+        -- ANTI-KICK STABILIZÁLÓ
+        root.Velocity = Vector3.new(root.Velocity.X, math.clamp(root.Velocity.Y, -38, 38), root.Velocity.Z)
+    end
+end)
+
+-- --- AUTO STEAL (AZONNALI FELSZEDÉS) ---
+task.spawn(function()
+    while true do
+        if cfg.stealOn then
+            pcall(function()
+                for _, v in pairs(game.Workspace:GetChildren()) do
+                    local cd = v:FindFirstChildOfClass("ClickDetector") or (v:FindFirstChild("Handle") and v.Handle:FindFirstChildOfClass("ClickDetector"))
+                    if cd then
+                        local mag = (game.Players.LocalPlayer.Character.HumanoidRootPart.Position - (v:IsA("Model") and v:GetModelCFrame().Position or v.Position)).Magnitude
+                        if mag < cfg.reach then fireclickdetector(cd) end
+                    end
+                end
+            end)
+        end
+        task.wait(0.01) -- Villámgyors csekkolás
+    end
+end)
+
+-- INF JUMP
+game:GetService("UserInputService").JumpRequest:Connect(function()
+    if cfg.jump then game.Players.LocalPlayer.Character.HumanoidRootPart.Velocity = Vector3.new(0, 38, 0) end
+end)
